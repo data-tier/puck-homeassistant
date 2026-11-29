@@ -1,0 +1,42 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Enter your Puck API URL and an API token (create one in the Puck dashboard under Settings → API tokens).",
+        "data": {
+          "api_url": "API URL",
+          "api_token": "API token"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid or revoked API token.",
+      "cannot_connect": "Could not reach the Puck backend."
+    },
+    "abort": {
+      "already_configured": "This Puck account is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "scan_interval": "Polling interval (seconds)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "devices_total": { "name": "Devices total" },
+      "devices_active": { "name": "Devices active" },
+      "devices_unknown": { "name": "Unknown devices" },
+      "internet_status": { "name": "Internet status" },
+      "latency_canary": { "name": "Internet latency" }
+    },
+    "binary_sensor": {
+      "internet_connectivity": { "name": "Internet connectivity" },
+      "agent_available": { "name": "Puck agent" }
+    }
+  }
+}

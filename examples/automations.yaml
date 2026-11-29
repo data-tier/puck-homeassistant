@@ -1,0 +1,68 @@
+# Example Home Assistant automations for the Puck integration.
+# Copy into your automations, adjust notify targets/entity names.
+
+# 1) Notify when an unfamiliar device is discovered.
+- alias: Puck - unfamiliar device discovered
+  trigger:
+    - platform: event
+      event_type: puck_new_device
+  action:
+    - service: notify.notify
+      data:
+        title: "New device on your network"
+        message: >-
+          Puck discovered a new device:
+          {{ trigger.event.data.event.payload.device.display_name
+             | default(trigger.event.data.event.payload.device.vendor, true)
+             | default('unknown device', true) }}
+
+# 2) Notify when internet connectivity is lost (and recovered).
+- alias: Puck - internet down
+  trigger:
+    - platform: state
+      entity_id: binary_sensor.puck_internet_connectivity
+      to: "off"
+      for: "00:01:00"
+  action:
+    - service: notify.notify
+      data:
+        title: "Internet down"
+        message: "Puck reports the internet connection is down."
+
+- alias: Puck - internet recovered
+  trigger:
+    - platform: event
+      event_type: puck_internet_recovered
+  action:
+    - service: notify.notify
+      data:
+        title: "Internet recovered"
+        message: "Puck reports the internet connection is back."
+
+# 3) Notify when a selected security camera is unavailable.
+#    Pair Puck's device counts/events with the camera's own entity if you have
+#    one; here we alert if the camera entity goes unavailable.
+- alias: Puck - camera unavailable
+  trigger:
+    - platform: state
+      entity_id: binary_sensor.front_door_camera_connectivity  # your camera
+      to: "off"
+      for: "00:02:00"
+  action:
+    - service: notify.notify
+      data:
+        title: "Camera offline"
+        message: "The front door camera appears to be offline."
+
+# 4) Warn on sustained high internet latency.
+- alias: Puck - high internet latency
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.puck_internet_latency
+      above: 150
+      for: "00:05:00"
+  action:
+    - service: notify.notify
+      data:
+        title: "Internet latency high"
+        message: "Latency to the external canary is {{ states('sensor.puck_internet_latency') }} ms."

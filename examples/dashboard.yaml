@@ -1,0 +1,30 @@
+# Example Lovelace dashboard card showing Puck internet health + devices.
+# Paste into a dashboard in YAML mode.
+
+type: vertical-stack
+cards:
+  - type: entities
+    title: Internet health
+    entities:
+      - entity: binary_sensor.puck_internet_connectivity
+        name: Connectivity
+      - entity: sensor.puck_internet_status
+        name: Status
+      - entity: sensor.puck_internet_latency
+        name: Latency
+      - entity: binary_sensor.puck_puck_agent
+        name: Puck agent
+  - type: glance
+    title: Devices
+    entities:
+      - entity: sensor.puck_devices_total
+        name: Total
+      - entity: sensor.puck_devices_active
+        name: Active
+      - entity: sensor.puck_unknown_devices
+        name: Unknown
+  - type: history-graph
+    title: Internet latency (24h)
+    hours_to_show: 24
+    entities:
+      - sensor.puck_internet_latency
