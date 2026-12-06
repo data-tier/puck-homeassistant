@@ -3,8 +3,8 @@
     "step": {
       "user": {
         "menu_options": {
-          "cloud": "Cloud — the hosted Puck backend",
-          "local": "Local — this Puck's LAN API (presence only, no cloud)"
+          "cloud": "Cloud: the hosted Puck backend",
+          "local": "Local: this Puck's LAN API (presence only, no cloud)"
         }
       },
       "cloud": {

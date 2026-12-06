@@ -1,12 +1,12 @@
-# Puck — Home Assistant integration
+# Puck Home Assistant integration
 
 Bring your [Puck](https://puck-security.com) network monitoring into Home Assistant: **per-device presence**, internet health, latency, network score, device counts and agent availability as entities, plus events for new/departed devices, internet outages and anomalies.
 
 > **Status:** 0.3.0, community integration. **Not** officially part of Home Assistant. Needs testing in your HA instance before relying on it.
 
 ## Two ways to connect
-- **Cloud** (default) — polls Puck's hosted backend with a scoped, read-only API token. Full feature set (presence, health, latency, score, events, anomalies). Works through NAT, nothing opened on your LAN.
-- **Local** — polls the Puck agent's own **token-gated API on your LAN** directly, no cloud. Presence-focused (device trackers + device counts). Enable it per Puck in the dashboard (Settings → your Puck → **Local API**), which generates a token; the agent then serves `http://<puck-ip>:8080`. It's off by default and the token is required, so an unrecognised device on the LAN gets nothing.
+- **Cloud** (default): polls Puck's hosted backend with a scoped, read-only API token. Full feature set (presence, health, latency, score, events, anomalies). Works through NAT, nothing opened on your LAN.
+- **Local**: polls the Puck agent's own **token-gated API on your LAN** directly, no cloud. Presence-focused (device trackers + device counts). Enable it per Puck in the dashboard (Settings → your Puck → **Local API**), which generates a token; the agent then serves `http://<puck-ip>:8080`. It's off by default and the token is required, so an unrecognised device on the LAN gets nothing.
 
 ## Install (HACS)
 1. HACS → Integrations → ⋮ → **Custom repositories** → add `https://github.com/data-tier/puck-homeassistant` as type **Integration**.
@@ -20,22 +20,22 @@ Manual install: copy `custom_components/puck/` into your HA `config/custom_compo
 
 ## Entities
 
-**Per-device presence** — one `device_tracker` per device Puck discovers, reporting `home`/`not_home` from Puck's presence state. Use these in presence automations and assign them to people. Each exposes `ip_address`, `mac_address`, `hostname`, plus category/vendor/trusted/first-seen/last-seen attributes. New devices are added as they appear.
+**Per-device presence**: one `device_tracker` per device Puck discovers, reporting `home`/`not_home` from Puck's presence state. Use these in presence automations and assign them to people. Each exposes `ip_address`, `mac_address`, `hostname`, plus category/vendor/trusted/first-seen/last-seen attributes. New devices are added as they appear.
 
 Grouped under a single **Puck** device:
-- `binary_sensor.puck_internet_connectivity` — internet up/down.
-- `binary_sensor.puck_puck_agent` — agent availability.
-- `sensor.puck_internet_status` — online / degraded / offline.
-- `sensor.puck_internet_latency` / `_gateway_latency` / `_dns_latency` — latency to the canary, gateway and DNS (ms).
-- `sensor.puck_network_score` — overall network score (0–100).
-- `sensor.puck_devices_total` / `_active` / `_unknown_devices` / `_trusted_devices` — device counts.
+- `binary_sensor.puck_internet_connectivity`: internet up/down.
+- `binary_sensor.puck_puck_agent`: agent availability.
+- `sensor.puck_internet_status`: online / degraded / offline.
+- `sensor.puck_internet_latency` / `_gateway_latency` / `_dns_latency`: latency to the canary, gateway and DNS (ms).
+- `sensor.puck_network_score`: overall network score (0–100).
+- `sensor.puck_devices_total` / `_active` / `_unknown_devices` / `_trusted_devices`: device counts.
 
 ## Events (on the HA event bus)
-- `puck_new_device` — an unfamiliar device appeared.
-- `puck_device_gone` — a device left the network.
-- `puck_internet_down` — internet went down.
-- `puck_internet_recovered` — internet recovered.
-- `puck_anomaly` — a device behaved against its learned pattern (Pro+; carries `anomaly`).
+- `puck_new_device`: an unfamiliar device appeared.
+- `puck_device_gone`: a device left the network.
+- `puck_internet_down`: internet went down.
+- `puck_internet_recovered`: internet recovered.
+- `puck_anomaly`: a device behaved against its learned pattern (Pro+; carries `anomaly`).
 
 New/departed/internet events carry `event` with the Puck timeline entry; `puck_anomaly` carries `anomaly`. History isn't replayed on first start.
 
