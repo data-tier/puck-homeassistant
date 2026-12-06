@@ -15,13 +15,29 @@ from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
-from custom_components.puck.const import CONF_API_TOKEN, CONF_API_URL, DOMAIN
+from custom_components.puck.const import (
+    CONF_API_TOKEN,
+    CONF_API_URL,
+    CONF_MODE,
+    DOMAIN,
+    MODE_CLOUD,
+    MODE_LOCAL,
+)
 
 
-async def test_user_flow_success(hass: HomeAssistant) -> None:
+async def _pick(hass: HomeAssistant, next_step_id: str):
+    """Start the flow and select a menu option."""
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
+    assert result["type"] == FlowResultType.MENU
+    return await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": next_step_id}
+    )
+
+
+async def test_cloud_flow_success(hass: HomeAssistant) -> None:
+    result = await _pick(hass, "cloud")
     assert result["type"] == FlowResultType.FORM
 
     with patch(
@@ -35,14 +51,30 @@ async def test_user_flow_success(hass: HomeAssistant) -> None:
 
     assert result["type"] == FlowResultType.CREATE_ENTRY
     assert result["data"][CONF_API_TOKEN] == "puck_test"
+    assert result["data"][CONF_MODE] == MODE_CLOUD
 
 
-async def test_user_flow_invalid_auth(hass: HomeAssistant) -> None:
+async def test_local_flow_success(hass: HomeAssistant) -> None:
+    result = await _pick(hass, "local")
+    assert result["type"] == FlowResultType.FORM
+
+    with patch(
+        "custom_components.puck.config_flow.PuckApiClient.async_status",
+        new=AsyncMock(return_value={"devices_total": 3, "devices_active": 2}),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {CONF_API_URL: "http://puck.local:8080", CONF_API_TOKEN: "local_test"},
+        )
+
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_MODE] == MODE_LOCAL
+
+
+async def test_cloud_flow_invalid_auth(hass: HomeAssistant) -> None:
     from custom_components.puck.api import PuckAuthError
 
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_USER}
-    )
+    result = await _pick(hass, "cloud")
     with patch(
         "custom_components.puck.config_flow.PuckApiClient.async_status",
         new=AsyncMock(side_effect=PuckAuthError("nope")),

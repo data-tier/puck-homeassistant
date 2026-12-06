@@ -16,8 +16,22 @@ from homeassistant.const import UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN
+from .const import CONF_MODE, DOMAIN, MODE_LOCAL
 from .entity import PuckEntity
+
+# Sensors that need cloud-only data (health, latency, score, richer counts).
+# In local mode the agent serves only presence + total/active counts.
+CLOUD_ONLY_SENSORS = frozenset(
+    {
+        "devices_unknown",
+        "devices_trusted",
+        "internet_status",
+        "latency_canary",
+        "latency_gateway",
+        "latency_dns",
+        "network_score",
+    }
+)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -109,8 +123,10 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     coordinator = hass.data[DOMAIN][entry.entry_id]
+    local = entry.data.get(CONF_MODE) == MODE_LOCAL
+    descs = [d for d in SENSORS if not (local and d.key in CLOUD_ONLY_SENSORS)]
     async_add_entities(
-        PuckSensor(coordinator, entry.entry_id, desc) for desc in SENSORS
+        PuckSensor(coordinator, entry.entry_id, desc) for desc in descs
     )
 
 

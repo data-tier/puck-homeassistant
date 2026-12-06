@@ -15,7 +15,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN
+from .const import CONF_MODE, DOMAIN, MODE_LOCAL
 from .entity import PuckEntity
 
 
@@ -52,8 +52,11 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     coordinator = hass.data[DOMAIN][entry.entry_id]
+    local = entry.data.get(CONF_MODE) == MODE_LOCAL
+    # internet_connectivity needs cloud health data; agent_available works in both.
+    descs = [d for d in BINARY_SENSORS if not (local and d.key == "internet_connectivity")]
     async_add_entities(
-        PuckBinarySensor(coordinator, entry.entry_id, desc) for desc in BINARY_SENSORS
+        PuckBinarySensor(coordinator, entry.entry_id, desc) for desc in descs
     )
 
 

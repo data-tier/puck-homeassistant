@@ -25,7 +25,9 @@ _LOGGER = logging.getLogger(__name__)
 class PuckCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Polls Puck and exposes a merged snapshot to entities."""
 
-    def __init__(self, hass: HomeAssistant, api: PuckApiClient, scan_interval: int) -> None:
+    def __init__(
+        self, hass: HomeAssistant, api: PuckApiClient, scan_interval: int, local: bool = False
+    ) -> None:
         super().__init__(
             hass,
             _LOGGER,
@@ -33,12 +35,15 @@ class PuckCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             update_interval=timedelta(seconds=scan_interval),
         )
         self.api = api
+        self.local = local
         self._seen_event_ids: set[str] = set()
         self._primed = False
         self._seen_anomaly_ids: set[str] = set()
         self._anomaly_primed = False
 
     async def _async_update_data(self) -> dict[str, Any]:
+        if self.local:
+            return await self._update_local()
         try:
             status = await self.api.async_status()
             health = await self.api.async_health()
@@ -77,6 +82,32 @@ class PuckCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "pucks": puck_list,
             "devices": devices.get("devices", []),
             "anomalies": anomalies,
+        }
+
+    async def _update_local(self) -> dict[str, Any]:
+        """Local mode: the agent's LAN API serves only presence + status, so we
+        poll just those and leave the cloud-only fields empty. No timeline, so
+        no event/anomaly firing."""
+        try:
+            status = await self.api.async_status()
+            devices = await self.api.async_devices()
+        except PuckAuthError as err:
+            raise UpdateFailed(f"auth failed: {err}") from err
+        except PuckConnectionError as err:
+            raise UpdateFailed(f"connection failed: {err}") from err
+
+        return {
+            "counts": {
+                "total": status.get("devices_total"),
+                "active": status.get("devices_active"),
+            },
+            "health": {},
+            "latency_samples": [],
+            "score": None,
+            "agent_online": True,  # reaching the local API means the agent is up
+            "pucks": [],
+            "devices": devices.get("devices", []),
+            "anomalies": [],
         }
 
     def _fire_events(self, events: list[dict[str, Any]]) -> None:

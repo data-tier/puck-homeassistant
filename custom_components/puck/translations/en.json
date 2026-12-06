@@ -2,10 +2,23 @@
   "config": {
     "step": {
       "user": {
+        "menu_options": {
+          "cloud": "Cloud — the hosted Puck backend",
+          "local": "Local — this Puck's LAN API (presence only, no cloud)"
+        }
+      },
+      "cloud": {
         "description": "Enter your Puck API URL and an API token (create one in the Puck dashboard under Settings → API tokens).",
         "data": {
           "api_url": "API URL",
           "api_token": "API token"
+        }
+      },
+      "local": {
+        "description": "Enter the Puck's local address (e.g. http://puck.local:8080 or http://<puck-ip>:8080) and the local API token. Enable the local API and copy the token from the Puck dashboard → Settings → your Puck.",
+        "data": {
+          "api_url": "Local URL",
+          "api_token": "Local API token"
         }
       }
     },

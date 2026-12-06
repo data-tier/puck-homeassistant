@@ -2,21 +2,19 @@
 
 Bring your [Puck](https://puck-security.com) network monitoring into Home Assistant: **per-device presence**, internet health, latency, network score, device counts and agent availability as entities, plus events for new/departed devices, internet outages and anomalies.
 
-> **Status:** 0.2.0, community integration. **Not** officially part of Home Assistant. Needs testing in your HA instance before relying on it.
+> **Status:** 0.3.0, community integration. **Not** officially part of Home Assistant. Needs testing in your HA instance before relying on it.
 
-## Architecture (and why)
-Puck exposes a REST API on its hosted backend. This integration is a **cloud-polling** client authenticated with a **scoped, read-only Puck API token** — the least-privileged design that works reliably without opening anything on your LAN.
-
-Alternatives considered:
-- **Local agent integration** — the agent currently has no local HTTP API for HA to poll, so this isn't available today.
-- **Cloud API (chosen)** — minimal privileges (a revocable token you create), no inbound connections, works through NAT.
-- **Local-first with optional cloud** — a future option if the agent gains a local API.
+## Two ways to connect
+- **Cloud** (default) — polls Puck's hosted backend with a scoped, read-only API token. Full feature set (presence, health, latency, score, events, anomalies). Works through NAT, nothing opened on your LAN.
+- **Local** — polls the Puck agent's own **token-gated API on your LAN** directly, no cloud. Presence-focused (device trackers + device counts). Enable it per Puck in the dashboard (Settings → your Puck → **Local API**), which generates a token; the agent then serves `http://<puck-ip>:8080`. It's off by default and the token is required, so an unrecognised device on the LAN gets nothing.
 
 ## Install (HACS)
 1. HACS → Integrations → ⋮ → **Custom repositories** → add `https://github.com/data-tier/puck-homeassistant` as type **Integration**.
 2. Install **Puck**, then restart Home Assistant.
 3. Settings → Devices & Services → **Add Integration** → **Puck**.
-4. Enter the **API URL** (default `https://puck-api.data-tier.com`) and an **API token** (create it in the Puck dashboard → Settings → API tokens).
+4. Choose **Cloud** or **Local**:
+   - **Cloud:** API URL (default `https://puck-api.data-tier.com`) + an API token (Puck dashboard → Settings → API tokens).
+   - **Local:** the Puck's local URL (e.g. `http://puck.local:8080` or `http://<puck-ip>:8080`) + the local API token shown in the dashboard once you enable the local API for that Puck.
 
 Manual install: copy `custom_components/puck/` into your HA `config/custom_components/` and restart.
 

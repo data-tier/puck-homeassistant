@@ -27,10 +27,15 @@ class PuckConnectionError(PuckApiError):
 class PuckApiClient:
     """Minimal client over the Puck REST API."""
 
-    def __init__(self, session: aiohttp.ClientSession, api_url: str, token: str) -> None:
+    def __init__(
+        self, session: aiohttp.ClientSession, api_url: str, token: str, local: bool = False
+    ) -> None:
         self._session = session
         self._base = api_url.rstrip("/")
         self._token = token
+        # Local mode talks to the agent's token-gated LAN API (/api/*), which
+        # serves only device presence + status; cloud mode uses the backend (/v1/*).
+        self._local = local
 
     async def _get(self, path: str) -> Any:
         url = f"{self._base}{path}"
@@ -49,8 +54,8 @@ class PuckApiClient:
             raise PuckConnectionError(str(err)) from err
 
     async def async_status(self) -> dict[str, Any]:
-        """Device counts (also used to validate the token)."""
-        return await self._get("/v1/status")
+        """Status (also used to validate the connection + token)."""
+        return await self._get("/api/status" if self._local else "/v1/status")
 
     async def async_health(self) -> dict[str, Any]:
         return await self._get("/v1/health")
@@ -65,7 +70,7 @@ class PuckApiClient:
         return await self._get("/v1/pucks")
 
     async def async_devices(self) -> dict[str, Any]:
-        return await self._get("/v1/devices")
+        return await self._get("/api/devices" if self._local else "/v1/devices")
 
     async def async_timeline(self) -> dict[str, Any]:
         return await self._get("/v1/timeline")

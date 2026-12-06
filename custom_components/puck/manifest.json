@@ -1,12 +1,14 @@
 {
   "domain": "puck",
   "name": "Puck",
-  "codeowners": ["@data-tier"],
+  "codeowners": [
+    "@data-tier"
+  ],
   "config_flow": true,
   "documentation": "https://puck-security.com/docs/homeassistant",
   "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/data-tier/puck-homeassistant/issues",
   "requirements": [],
-  "version": "0.2.0"
+  "version": "0.3.0"
 }
