@@ -23,5 +23,5 @@ class PuckEntity(CoordinatorEntity[PuckCoordinator]):
             name="Puck",
             manufacturer="Data Tier",
             model="Network monitor",
-            configuration_url="https://puck.data-tier.com",
+            configuration_url="https://puck-security.com",
         )

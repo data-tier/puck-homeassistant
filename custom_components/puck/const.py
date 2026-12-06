@@ -15,5 +15,7 @@ MIN_SCAN_INTERVAL = 30
 
 # Home Assistant event-bus events fired by the coordinator.
 EVENT_NEW_DEVICE = "puck_new_device"
+EVENT_DEVICE_GONE = "puck_device_gone"
 EVENT_INTERNET_DOWN = "puck_internet_down"
 EVENT_INTERNET_RECOVERED = "puck_internet_recovered"
+EVENT_ANOMALY = "puck_anomaly"

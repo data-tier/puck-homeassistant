@@ -9,9 +9,11 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .api import PuckApiClient, PuckAuthError, PuckConnectionError
+from .api import PuckApiClient, PuckApiError, PuckAuthError, PuckConnectionError
 from .const import (
     DOMAIN,
+    EVENT_ANOMALY,
+    EVENT_DEVICE_GONE,
     EVENT_INTERNET_DOWN,
     EVENT_INTERNET_RECOVERED,
     EVENT_NEW_DEVICE,
@@ -33,6 +35,8 @@ class PuckCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.api = api
         self._seen_event_ids: set[str] = set()
         self._primed = False
+        self._seen_anomaly_ids: set[str] = set()
+        self._anomaly_primed = False
 
     async def _async_update_data(self) -> dict[str, Any]:
         try:
@@ -42,25 +46,37 @@ class PuckCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             pucks = await self.api.async_pucks()
             devices = await self.api.async_devices()
             timeline = await self.api.async_timeline()
+            score = await self.api.async_score()
         except PuckAuthError as err:
             # Surfaces a reauth flow in HA.
             raise UpdateFailed(f"auth failed: {err}") from err
         except PuckConnectionError as err:
             raise UpdateFailed(f"connection failed: {err}") from err
 
+        # Anomalies are a Pro+ feature; on lower plans the endpoint 403s, which
+        # is not an error — just means there's nothing to report.
+        try:
+            anomalies = await self.api.async_anomalies()
+        except PuckApiError:
+            anomalies = []
+        if not isinstance(anomalies, list):
+            anomalies = anomalies.get("anomalies", []) if isinstance(anomalies, dict) else []
+
         puck_list = pucks if isinstance(pucks, list) else pucks.get("pucks", [])
         agent_online = any(bool(p.get("online")) for p in puck_list) if puck_list else False
 
         self._fire_events(timeline.get("events", []))
+        self._fire_anomalies(anomalies)
 
         return {
             "counts": status.get("devices", status),
             "health": health,
             "latency_samples": latency.get("samples", []),
-            "score": None,  # populated lazily by the score sensor if desired
+            "score": (score or {}).get("score") if isinstance(score, dict) else None,
             "agent_online": agent_online,
             "pucks": puck_list,
             "devices": devices.get("devices", []),
+            "anomalies": anomalies,
         }
 
     def _fire_events(self, events: list[dict[str, Any]]) -> None:
@@ -76,6 +92,8 @@ class PuckCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             etype = ev.get("type")
             if etype == "DEVICE_NEW":
                 self.hass.bus.async_fire(EVENT_NEW_DEVICE, {"event": ev})
+            elif etype == "DEVICE_GONE":
+                self.hass.bus.async_fire(EVENT_DEVICE_GONE, {"event": ev})
             elif etype == "INTERNET_DOWN":
                 self.hass.bus.async_fire(EVENT_INTERNET_DOWN, {"event": ev})
             elif etype == "INTERNET_RECOVERED":
@@ -83,3 +101,17 @@ class PuckCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._seen_event_ids = new_ids
         # Don't replay history on the first poll.
         self._primed = True
+
+    def _fire_anomalies(self, anomalies: list[dict[str, Any]]) -> None:
+        """Fire a puck_anomaly event for each newly flagged anomaly."""
+        new_ids: set[str] = set()
+        for a in anomalies:
+            a_id = a.get("event_id") or a.get("id")
+            if not a_id:
+                continue
+            new_ids.add(a_id)
+            if not self._anomaly_primed or a_id in self._seen_anomaly_ids:
+                continue
+            self.hass.bus.async_fire(EVENT_ANOMALY, {"anomaly": a})
+        self._seen_anomaly_ids = new_ids
+        self._anomaly_primed = True

@@ -69,3 +69,8 @@ class PuckApiClient:
 
     async def async_timeline(self) -> dict[str, Any]:
         return await self._get("/v1/timeline")
+
+    async def async_anomalies(self) -> Any:
+        """Anomalous events (Pro+). May 403 on lower plans; callers treat that
+        as 'no anomalies' rather than an error."""
+        return await self._get("/v1/anomalies?range=24h")

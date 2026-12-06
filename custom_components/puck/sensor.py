@@ -71,6 +71,37 @@ SENSORS: tuple[PuckSensorDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda d: (_latest_latency(d) or {}).get("canary_ms"),
     ),
+    PuckSensorDescription(
+        key="latency_gateway",
+        translation_key="latency_gateway",
+        icon="mdi:router-network",
+        native_unit_of_measurement=UnitOfTime.MILLISECONDS,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: (_latest_latency(d) or {}).get("gateway_ms"),
+    ),
+    PuckSensorDescription(
+        key="latency_dns",
+        translation_key="latency_dns",
+        icon="mdi:dns",
+        native_unit_of_measurement=UnitOfTime.MILLISECONDS,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: (_latest_latency(d) or {}).get("dns_ms"),
+    ),
+    PuckSensorDescription(
+        key="devices_trusted",
+        translation_key="devices_trusted",
+        icon="mdi:shield-check",
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: _counts(d).get("trusted"),
+    ),
+    PuckSensorDescription(
+        key="network_score",
+        translation_key="network_score",
+        icon="mdi:gauge",
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement="points",
+        value_fn=lambda d: d.get("score"),
+    ),
 )
 
 

@@ -31,8 +31,12 @@
       "devices_total": { "name": "Devices total" },
       "devices_active": { "name": "Devices active" },
       "devices_unknown": { "name": "Unknown devices" },
+      "devices_trusted": { "name": "Trusted devices" },
       "internet_status": { "name": "Internet status" },
-      "latency_canary": { "name": "Internet latency" }
+      "latency_canary": { "name": "Internet latency" },
+      "latency_gateway": { "name": "Gateway latency" },
+      "latency_dns": { "name": "DNS latency" },
+      "network_score": { "name": "Network score" }
     },
     "binary_sensor": {
       "internet_connectivity": { "name": "Internet connectivity" },
