@@ -2,7 +2,7 @@
 
 Bring your [Puck](https://puck-security.com) network monitoring into Home Assistant: **per-device presence**, internet health, latency, network score, device counts and agent availability as entities, plus events for new/departed devices, internet outages and anomalies.
 
-> **Status:** 0.3.0, community integration. **Not** officially part of Home Assistant. Needs testing in your HA instance before relying on it.
+> **Status:** 0.4.0, community integration. **Not** officially part of Home Assistant. Needs testing in your HA instance before relying on it.
 
 ## Two ways to connect
 - **Cloud** (default): polls Puck's hosted backend with a scoped, read-only API token. Full feature set (presence, health, latency, score, events, anomalies). Works through NAT, nothing opened on your LAN.
@@ -38,6 +38,29 @@ Grouped under a single **Puck** device:
 - `puck_anomaly`: a device behaved against its learned pattern (Pro+; carries `anomaly`).
 
 New/departed/internet events carry `event` with the Puck timeline entry; `puck_anomaly` carries `anomaly`. History isn't replayed on first start.
+
+## Services (actions)
+Target a device's `device_tracker` entity to act on it from automations (**Cloud mode only**, since the local API is read-only):
+- `puck.block_device` / `puck.unblock_device`: block or unblock the device from the internet (needs a Pro plan and a Linux Puck).
+- `puck.set_trusted` (field `trusted`): mark the device trusted or untrusted.
+- `puck.acknowledge`: mark the device reviewed so it leaves the needs-review queue.
+
+Example: auto-block any device that appears at night.
+```yaml
+automation:
+  - alias: Block unknown overnight arrivals
+    trigger:
+      - platform: event
+        event_type: puck_new_device
+    condition:
+      - condition: time
+        after: "23:00:00"
+        before: "06:00:00"
+    action:
+      - service: puck.block_device
+        target:
+          entity_id: "{{ 'device_tracker.' ~ trigger.event.data.event.payload.device.id }}"
+```
 
 ## Example automations
 See [`examples/automations.yaml`](examples/automations.yaml):

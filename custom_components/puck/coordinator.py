@@ -59,7 +59,7 @@ class PuckCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             raise UpdateFailed(f"connection failed: {err}") from err
 
         # Anomalies are a Pro+ feature; on lower plans the endpoint 403s, which
-        # is not an error — just means there's nothing to report.
+        # is not an error, just nothing to report.
         try:
             anomalies = await self.api.async_anomalies()
         except PuckApiError:

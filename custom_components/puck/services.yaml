@@ -1,0 +1,28 @@
+block_device:
+  target:
+    entity:
+      integration: puck
+      domain: device_tracker
+
+unblock_device:
+  target:
+    entity:
+      integration: puck
+      domain: device_tracker
+
+set_trusted:
+  target:
+    entity:
+      integration: puck
+      domain: device_tracker
+  fields:
+    trusted:
+      required: true
+      selector:
+        boolean:
+
+acknowledge:
+  target:
+    entity:
+      integration: puck
+      domain: device_tracker

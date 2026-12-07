@@ -55,5 +55,15 @@
       "internet_connectivity": { "name": "Internet connectivity" },
       "agent_available": { "name": "Puck agent" }
     }
+  },
+  "services": {
+    "block_device": { "name": "Block device", "description": "Block this device from the internet. Needs a Pro plan and a Linux Puck." },
+    "unblock_device": { "name": "Unblock device", "description": "Remove the block from this device." },
+    "set_trusted": {
+      "name": "Set trusted",
+      "description": "Mark this device as trusted or untrusted.",
+      "fields": { "trusted": { "name": "Trusted", "description": "Whether the device should be trusted." } }
+    },
+    "acknowledge": { "name": "Acknowledge", "description": "Mark this device reviewed so it leaves the needs-review queue." }
   }
 }

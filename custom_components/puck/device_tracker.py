@@ -10,13 +10,18 @@ from __future__ import annotations
 
 from typing import Any
 
+import voluptuous as vol
+
 from homeassistant.components.device_tracker import ScannerEntity, SourceType
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import config_validation as cv, entity_platform
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
+from .api import PuckApiError
+from .const import CONF_MODE, DOMAIN, MODE_LOCAL
 from .coordinator import PuckCoordinator
 
 
@@ -43,6 +48,17 @@ async def async_setup_entry(
     entry.async_on_unload(coordinator.async_add_listener(_sync_devices))
     _sync_devices()
 
+    # Automation actions. These hit the cloud backend (block/trust/acknowledge),
+    # which the read-only local agent API can't do, so register them cloud-only.
+    if entry.data.get(CONF_MODE) != MODE_LOCAL:
+        platform = entity_platform.async_get_current_platform()
+        platform.async_register_entity_service("block_device", {}, "async_block")
+        platform.async_register_entity_service("unblock_device", {}, "async_unblock")
+        platform.async_register_entity_service(
+            "set_trusted", {vol.Required("trusted"): cv.boolean}, "async_set_trusted"
+        )
+        platform.async_register_entity_service("acknowledge", {}, "async_acknowledge")
+
 
 class PuckDeviceTracker(CoordinatorEntity[PuckCoordinator], ScannerEntity):
     """A single network device tracked by Puck."""
@@ -50,8 +66,8 @@ class PuckDeviceTracker(CoordinatorEntity[PuckCoordinator], ScannerEntity):
     def __init__(self, coordinator: PuckCoordinator, entry_id: str, device_id: str) -> None:
         super().__init__(coordinator)
         self._device_id = device_id
-        # Keyed on Puck's stable device id, not the MAC — MACs can be randomised
-        # and rotate, whereas Puck keeps one row per device across rotations.
+        # Keyed on Puck's stable device id, not the MAC (MACs can be randomised
+        # and rotate), whereas Puck keeps one row per device across rotations.
         self._attr_unique_id = f"{entry_id}_device_{device_id}"
 
     def _device(self) -> dict[str, Any]:
@@ -112,3 +128,25 @@ class PuckDeviceTracker(CoordinatorEntity[PuckCoordinator], ScannerEntity):
     def available(self) -> bool:
         # Unavailable if the device has dropped out of the snapshot entirely.
         return super().available and bool(self._device())
+
+    # --- Automation actions (cloud mode) ---
+
+    async def async_block(self) -> None:
+        await self._run(self.coordinator.api.async_block_device(self._device_id))
+
+    async def async_unblock(self) -> None:
+        await self._run(self.coordinator.api.async_unblock_device(self._device_id))
+
+    async def async_set_trusted(self, trusted: bool) -> None:
+        await self._run(self.coordinator.api.async_set_trusted(self._device_id, trusted))
+
+    async def async_acknowledge(self) -> None:
+        await self._run(self.coordinator.api.async_set_reviewed(self._device_id, True))
+
+    async def _run(self, coro) -> None:
+        """Run a write action, surface failures to the user, then refresh."""
+        try:
+            await coro
+        except PuckApiError as err:
+            raise HomeAssistantError(f"Puck action failed: {err}") from err
+        await self.coordinator.async_request_refresh()

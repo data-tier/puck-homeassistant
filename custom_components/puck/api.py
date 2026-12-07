@@ -1,8 +1,8 @@
 """Thin async client for the Puck backend API.
 
-Uses a scoped Puck API token (created in the Puck dashboard → Settings → API
-tokens). Reads only — it never changes device state. Only coarse metadata is
-requested; no traffic contents exist to expose.
+Uses a scoped Puck API token (created in the Puck dashboard under Settings,
+API tokens). Reads pull only coarse metadata, never traffic contents. Write
+actions (block, trust, acknowledge) are explicit and cloud-only.
 """
 
 from __future__ import annotations
@@ -37,21 +37,31 @@ class PuckApiClient:
         # serves only device presence + status; cloud mode uses the backend (/v1/*).
         self._local = local
 
-    async def _get(self, path: str) -> Any:
+    async def _request(self, method: str, path: str, json: Any = None) -> Any:
         url = f"{self._base}{path}"
         try:
-            async with self._session.get(
+            async with self._session.request(
+                method,
                 url,
                 headers={"Authorization": f"Bearer {self._token}"},
+                json=json,
                 timeout=aiohttp.ClientTimeout(total=15),
             ) as resp:
                 if resp.status in (401, 403):
                     raise PuckAuthError(f"unauthorised ({resp.status})")
                 if resp.status >= 400:
                     raise PuckApiError(f"{path} returned {resp.status}")
-                return await resp.json()
+                if resp.status == 204 or resp.content_length == 0:
+                    return None
+                try:
+                    return await resp.json()
+                except (aiohttp.ContentTypeError, ValueError):
+                    return None
         except aiohttp.ClientError as err:
             raise PuckConnectionError(str(err)) from err
+
+    async def _get(self, path: str) -> Any:
+        return await self._request("GET", path)
 
     async def async_status(self) -> dict[str, Any]:
         """Status (also used to validate the connection + token)."""
@@ -74,6 +84,20 @@ class PuckApiClient:
 
     async def async_timeline(self) -> dict[str, Any]:
         return await self._get("/v1/timeline")
+
+    # --- Write actions (cloud mode only; the local agent API is read-only) ---
+
+    async def async_block_device(self, device_id: str) -> None:
+        await self._request("POST", f"/v1/devices/{device_id}/block")
+
+    async def async_unblock_device(self, device_id: str) -> None:
+        await self._request("DELETE", f"/v1/devices/{device_id}/block")
+
+    async def async_set_trusted(self, device_id: str, trusted: bool) -> None:
+        await self._request("PATCH", f"/v1/devices/{device_id}", {"trusted": trusted})
+
+    async def async_set_reviewed(self, device_id: str, reviewed: bool) -> None:
+        await self._request("PATCH", f"/v1/devices/{device_id}", {"reviewed": reviewed})
 
     async def async_anomalies(self) -> Any:
         """Anomalous events (Pro+). May 403 on lower plans; callers treat that
