@@ -43,7 +43,7 @@ async def test_cloud_flow_success(hass: HomeAssistant) -> None:
     with patch(
         "custom_components.puck.config_flow.PuckApiClient.async_status",
         new=AsyncMock(return_value={"devices": {"total": 3}}),
-    ):
+    ), patch("custom_components.puck.async_setup_entry", return_value=True):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             {CONF_API_URL: "https://puck-api.data-tier.com", CONF_API_TOKEN: "puck_test"},
@@ -61,7 +61,7 @@ async def test_local_flow_success(hass: HomeAssistant) -> None:
     with patch(
         "custom_components.puck.config_flow.PuckApiClient.async_status",
         new=AsyncMock(return_value={"devices_total": 3, "devices_active": 2}),
-    ):
+    ), patch("custom_components.puck.async_setup_entry", return_value=True):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             {CONF_API_URL: "http://puck.local:8080", CONF_API_TOKEN: "local_test"},
