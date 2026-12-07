@@ -15,7 +15,7 @@
         }
       },
       "local": {
-        "description": "Enter the Puck's local address (e.g. http://puck.local:8080 or http://PUCK-IP:8080) and the local API token. Enable the local API and copy the token from the Puck dashboard → Settings → your Puck.",
+        "description": "Enter the Puck's local address (its hostname or IP, on port 8080) and the local API token. Enable the local API for this Puck in the Puck dashboard → Settings → your Puck, then copy the token shown there.",
         "data": {
           "api_url": "Local URL",
           "api_token": "Local API token"
